@@ -12,10 +12,12 @@ canvas{width:100%;display:block;background:var(--card);border-radius:12px;touch-
 #key span{display:inline-block;min-width:38px;text-align:center;font-size:12px;padding:3px 4px;color:#111}
 .card{background:var(--card);border-radius:12px;padding:12px;margin-top:10px}
 table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums}
+#err{border:2px solid #d9822b;background:var(--card);border-radius:12px;padding:14px;margin:10px 0}#err h2{font-size:18px;margin:0 0 6px}#err p{margin:4px 0}
+.nodata #view,.nodata #days,.nodata #mods,.nodata #c,.nodata #key,.nodata #info{display:none}
 </style></head><body><main>
 <h1>Snow: Virginia and West Virginia</h1><small id="up"></small>
 <div class="row"><button id="reload">Refresh</button><button id="pin">Pin selected spot</button><button id="unpin">Clear pins</button></div>
-<div class="row" id="view"></div><div class="row" id="days"></div><div class="row" id="mods"></div>
+<div id="err" role="alert" hidden></div><div class="row" id="view"></div><div class="row" id="days"></div><div class="row" id="mods"></div>
 <canvas id="c" aria-label="Snowfall map"></canvas><div id="key" class="row" style="gap:0"></div>
 <div id="info"></div>
 <p class="m">Snowfall forecasts from <a href="https://open-meteo.com/">Open-Meteo</a> model data, on a grid about 15 miles apart, and about 3 miles apart inside the dashed Canaan Valley and Stafford boxes. Ridge-top totals can differ a lot from what the grid shows.</p>
@@ -82,22 +84,41 @@ async function pull(pts){
  const out=[];
  for(let k=0;k<pts.length;k+=100){const c=pts.slice(k,k+100);
   const u='https://api.open-meteo.com/v1/forecast?latitude='+c.map(p=>p[0].toFixed(3))+'&longitude='+c.map(p=>p[1].toFixed(3))+'&daily=snowfall_sum&forecast_days=7&timezone=America%2FNew_York&precipitation_unit=inch&models='+ids;
-  const r=await fetch(u),j=await r.json();if(!r.ok)throw new Error(j.reason||r.status);out.push(...[].concat(j))}
+  const r=await fetch(u),j=await r.json();if(!r.ok)throw Object.assign(new Error(j.reason||'Error '+r.status),{status:r.status});out.push(...[].concat(j))}
  return{dates:out[0].daily.time,vals:out.map(r=>Object.fromEntries(ids.map(m=>[m,r.daily['snowfall_sum_'+m]||Array(7).fill(null)])))};
 }
 function show(c,note){
  D.dates=c.dates;D.pins=c.pins;D.vals=c.vals;sel=Math.min(sel,D.vals.length-1);render();
  $('up').textContent='Data pulled '+new Date(c.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+'. Average of the models switched on.'+(note||'');
 }
+function limit(e){
+ const m=e.message||'',now=Date.now();if(e.status!==429&&!/limit/i.test(m))return null;
+ if(/daily/i.test(m)){const d=new Date();return{title:"Today's free forecast requests are used up",until:Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1,0,5)}}
+ if(/hourly/i.test(m))return{title:"This hour's request limit is used up",until:now+36e5};
+ return{title:'Too many requests just now',until:now+(/minutely/i.test(m)?7e4:9e5)};
+}
+function problem(x,c){
+ const box=$('err'),when=x.until&&new Date(x.until).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'});
+ box.textContent='';box.hidden=false;
+ const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;box.append(n)};
+ add('h2',x.title);
+ if(when)add('p','Try again after about '+when+'. Nothing more will be requested before then.');else add('p',x.detail);
+ add('p',c?'The map below is the last saved forecast, so it may be out of date.':'There is no saved forecast on this device yet, so there is no map to show.');
+ document.body.classList.toggle('nodata',!c);
+ if(c)show(c);else $('up').textContent='';
+}
+const clearProblem=()=>{$('err').hidden=true;document.body.classList.remove('nodata')};
 async function load(force){
  const pins=LAND.concat(store.get('pins')||[]),key=JSON.stringify(pins),c=store.get('snow4');
  const usable=c&&JSON.stringify(c.pins)===key;
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
- if(usable&&c.dates[0]===today&&Date.now()-c.at<(force?36e5:216e5))return show(c,force?' Under an hour old, so nothing new was pulled.':'');
+ if(usable&&c.dates[0]===today&&Date.now()-c.at<(force?36e5:216e5))return clearProblem(),show(c,force?' Under an hour old, so nothing new was pulled.':'');
+ const b=store.get('blocked');if(b&&Date.now()<b.until)return problem(b,usable?c:null);
  $('up').textContent='Loading forecasts...';
  try{const d=await pull([...D.keep.map((_,k)=>where(k)),...FINE,...pins.map(p=>[p[1],p[2]])]);
-  const n={...d,pins,at:Date.now()};store.set('snow4',n);show(n)}
- catch(e){const m=' Could not refresh: '+e.message;if(usable)show(c,m);else $('up').textContent='No data yet.'+m}
+  const n={...d,pins,at:Date.now()};store.set('snow4',n);store.set('blocked',null);clearProblem();show(n)}
+ catch(e){const x=limit(e);if(x)store.set('blocked',x);
+  problem(x||{title:"Couldn't get new forecasts",detail:'The forecast service did not answer properly ('+e.message+'). Check your connection and tap Refresh.'},usable?c:null)}
 }
 $('reload').onclick=()=>load(true);
 $('pin').onclick=()=>{const c=store.get('snow4');if(!c||sel>=P0)return;
