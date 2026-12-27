@@ -82,20 +82,17 @@ function show(c,note){
 async function load(force){
  const pins=LAND.concat((store.get('pins')||[]).filter(p=>p[1]>=D.bounds[2]&&p[1]<=D.bounds[3]&&p[2]>=D.bounds[0]&&p[2]<=D.bounds[1])),key=JSON.stringify(pins),c=store.get('canaan');
  const usable=c&&JSON.stringify(c.pins)===key;
- if(usable&&!force&&Date.now()-c.at<36e5)return show(c);
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+ if(usable&&c.dates[0]===today&&Date.now()-c.at<(force?36e5:216e5))return show(c,force?' Under an hour old, so nothing new was pulled.':'');
  $('up').textContent='Loading forecasts...';
  try{const d=await pull([...D.keep.map(([i,j])=>[D.lats[j],D.lons[i]]),...pins.map(p=>[p[1],p[2]])]);
   const n={...d,pins,at:Date.now()};store.set('canaan',n);show(n)}
  catch(e){const m=' Could not refresh: '+e.message;if(usable)show(c,m);else $('up').textContent='No data yet.'+m}
 }
 $('reload').onclick=()=>load(true);
-$('pin').onclick=()=>{const n=D.keep.length;if(!D.vals.length||sel>=n)return;const[i,j]=D.keep[sel];
- const name=prompt('Name this pin');if(!name)return;const p=store.get('pins')||[];p.push([name,D.lats[j],D.lons[i]]);store.set('pins',p);sel=n+D.pins.length;load(true)};
-$('unpin').onclick=()=>{store.set('pins',[]);sel=D.keep.length;load(true)};
-cv.onclick=e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
- let best=1e9;const n=D.keep.length;
- D.keep.forEach(([i,j],k)=>{const d=Math.hypot(px(D.lons[i])-x,py(D.lats[j])-y);if(d<best){best=d;sel=k}});
- D.pins.forEach(([,la,lo],i)=>{if(Math.hypot(px(lo)-x,py(la)-y)<22)sel=n+i});render()};
-$('key').innerHTML='<small style="margin-right:8px">inches ≥</small>'+STOPS.map(z=>'<span style="background:'+z[1]+'">'+z[2]+'</span>').join('');
+$('pin').onclick=()=>{const n=D.keep.length,c=store.get('canaan');if(!c||sel>=n)return;const[i,j]=D.keep[sel];
+ const name=prompt('Name this pin');if(!name)return;const pin=[name,D.lats[j],D.lons[i]],p=store.get('pins')||[];p.push(pin);store.set('pins',p);
+ c.pins.push(pin);c.vals.push(c.vals[sel]);store.set('canaan',c);sel=n+c.pins.length-1;show(c)};
+$('unpin').onclick=()=>{const c=store.get('canaan');store.set('pins',[]);if(!c)return;c.pins=LAND.slice();c.vals=c.vals.slice(0,D.keep.length+LAND.length);store.set('canaan',c);sel=D.keep.length;show(c)};
 addEventListener('resize',()=>D.vals.length&&draw());sel=D.keep.length;load();
 </script></body></html>
