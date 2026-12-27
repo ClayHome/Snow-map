@@ -32,8 +32,8 @@ const LAND=[['Timberline',39.045,-79.40],['Stafford',38.422,-77.408],['Davis',39
 const where=k=>k<C0?[D.lats[D.keep[k][1]],D.lons[D.keep[k][0]]]:FINE[k-C0];
 const STOPS=[[0.1,'#cfe8f7','0.1'],[1,'#9ecbee','1'],[2,'#6aa6e0','2'],[4,'#4a78d0','4'],[6,'#8a6ad8','6'],[8,'#b45fc4','8'],[12,'#dd5f8f','12'],[18,'#f08a5d','18']];
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
-const has=(p,m)=>{const a=D.vals[p]?.[m];if(!a)return false;return day<0?a.every(v=>v!=null):a[day]!=null};
-const val=(p,m)=>has(p,m)?(day<0?D.vals[p][m].reduce((s,v)=>s+v,0):D.vals[p][m][day]):null;
+const has=(p,m)=>{const a=D.vals[p]?.[m];if(!a)return false;return day<0?a.slice(0,day===-2?2:7).every(v=>v!=null):a[day]!=null};
+const val=(p,m)=>has(p,m)?(day<0?D.vals[p][m].slice(0,day===-2?2:7).reduce((s,v)=>s+v,0):D.vals[p][m][day]):null;
 const avg=p=>{const v=[...on].map(m=>val(p,m)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};
 const grid={};D.keep.forEach(([i,j],k)=>grid[i+','+j]=k);
 const kx=Math.cos(38.6*Math.PI/180);let w,h,s;
@@ -75,7 +75,8 @@ function chips(){
  mk($('view'),'All VA and WV',!close,()=>{close=false;[W,E,S,N]=FULL});
  BOXES.forEach(q=>mk($('view'),q.name+' close-up',close===q.name,()=>{close=q.name;[W,E,S,N]=q.b}));
  $('days').textContent='';$('mods').textContent='';
- mk($('days'),'7-day total',day<0,()=>day=-1);
+ mk($('days'),'7-day total',day===-1,()=>day=-1);
+ mk($('days'),'First 2 days',day===-2,()=>day=-2);
  D.dates.forEach((d,i)=>mk($('days'),new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'}),day===i,()=>day=i));
  ids.forEach(m=>mk($('mods'),D.models[m],on.has(m),()=>{on.has(m)?on.size>1&&on.delete(m):on.add(m)}));
 }
