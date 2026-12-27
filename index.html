@@ -109,6 +109,9 @@ function problem(x,c){
 }
 const clearProblem=()=>{$('err').hidden=true;document.body.classList.remove('nodata')};
 async function load(force){
+ // ?testpg=true previews the limit page: no requests, nothing saved
+ if(new URLSearchParams(location.search).get('testpg')==='true'){
+  const x=limit({status:429,message:'Daily API request limit exceeded'});x.title='TEST: '+x.title;return problem(x,store.get('snow4'))}
  const pins=LAND.concat(store.get('pins')||[]),key=JSON.stringify(pins),c=store.get('snow4');
  const usable=c&&JSON.stringify(c.pins)===key;
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
