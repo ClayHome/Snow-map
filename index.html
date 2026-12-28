@@ -18,11 +18,12 @@ table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px sol
 .nodata #view,.nodata #days,.nodata #mods,.nodata #c,.nodata #key,.nodata #info{display:none}
 #modline{display:flex;align-items:center;gap:10px}#modline #mods{flex:1}#left{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut);padding-right:6px}
 a{color:#2563a8}@media(prefers-color-scheme:dark){a{color:#8cc4ff}}
+#mapwrap{position:relative}#zoomout{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;padding:0;font-size:20px}#zoomout[hidden]{display:none}.nodata #mapwrap{display:none}
 </style></head><body><main>
 <h1>Snow: Virginia and West Virginia</h1><small id="up"></small>
 <div class="row"><button id="reload">Refresh</button><button id="pin">Pin selected spot</button><button id="unpin">Clear pins</button></div>
 <div id="err" role="alert" hidden></div><div class="row" id="days"></div><div id="modline"><div class="row" id="mods"></div><div id="left"></div></div>
-<canvas id="c" aria-label="Snowfall map"></canvas><div id="key" class="row" style="gap:0"></div>
+<div id="mapwrap"><canvas id="c" aria-label="Snowfall map"></canvas><button id="zoomout" aria-label="Zoom out" hidden>✕</button></div><div id="key" class="row" style="gap:0"></div>
 <div id="info"></div>
 <p class="m">Snowfall forecasts from <a href="https://open-meteo.com/">Open-Meteo</a> model data, on a grid about 15 miles apart, and about 3 miles apart inside the dashed Canaan Valley and Stafford boxes. Ridge-top totals can differ a lot from what the grid shows.</p>
 </main><script>
@@ -80,7 +81,7 @@ function chips(){
  D.dates.forEach((d,i)=>mk($('days'),new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'}),day===i,()=>day=i));
  ids.forEach(m=>mk($('mods'),D.models[m],on.has(m),()=>{on.has(m)?on.size>1&&on.delete(m):on.add(m)}));
 }
-function render(){chips();draw();info()}
+function render(){chips();draw();info();$('zoomout').hidden=!close}
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 // calls left today on this device; starts over at midnight UTC
 const DAILY=10000;
@@ -132,15 +133,16 @@ async function load(force){
   problem(x||{title:"Couldn't get new forecasts",detail:'The forecast service did not answer properly ('+e.message+'). Check your connection and tap Refresh.'},usable?c:null)}
 }
 $('reload').onclick=()=>load(true);
-$('pin').onclick=()=>{const c=store.get('snow4');if(!c||sel>=P0)return;
+$('pin').onclick=()=>{const c=store.get('snow4');if(!c)return;if(sel>=P0)return alert(D.pins[sel-P0][0]+' is already marked on the map.');
  const name=prompt('Name this pin');if(!name)return;const pin=[name,...where(sel)],p=store.get('pins')||[];p.push(pin);store.set('pins',p);
  c.pins.push(pin);c.vals.push(c.vals[sel]);store.set('snow4',c);sel=P0+c.pins.length-1;show(c)};
 $('unpin').onclick=()=>{const c=store.get('snow4');store.set('pins',[]);if(!c)return;c.pins=LAND.slice();c.vals=c.vals.slice(0,P0+LAND.length);store.set('snow4',c);sel=P0;show(c)};
-// tap inside a dashed box to zoom in, tap the close-up again to zoom out
+// tap inside a dashed box to zoom in; the corner X zooms out
+$('zoomout').onclick=()=>{close=false;[W,E,S,N]=FULL;render()};
 cv.onclick=e=>{if(!D.vals.length)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,lo=x/s/kx+W,la=N-y/s;
  let best=1e9;for(let k=0;k<P0;k++){const[a,o]=where(k),d=Math.hypot(px(o)-x,py(a)-y);if(d<best){best=d;sel=k}}
  D.pins.forEach(([,a,o],i)=>{if((close||i<MAIN||i>=LAND.length)&&Math.hypot(px(o)-x,py(a)-y)<22)sel=P0+i});
- if(close){close=false;[W,E,S,N]=FULL}else{const q=BOXES.find(q=>inBox(q,lo,la));if(q){close=q.name;[W,E,S,N]=q.b}}
+  if(!close){const q=BOXES.find(q=>inBox(q,lo,la));if(q){close=q.name;[W,E,S,N]=q.b}}
  render()};
 $('key').innerHTML='<small style="margin-right:8px">inches \u2265</small>'+STOPS.map(z=>'<span style="background:'+z[1]+'">'+z[2]+'</span>').join('');
 addEventListener('resize',()=>D.vals.length&&draw());sel=P0;load();
