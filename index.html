@@ -61,7 +61,7 @@ function drawRoads(css){
  for(const[w1,col]of[[4.5,css('--card')],[2,'#a8641e']]){g.lineWidth=w1;g.strokeStyle=col;
   for(const[,l]of list){g.beginPath();l.forEach(([x,y],i)=>i?g.lineTo(px(x),py(y)):g.moveTo(px(x),py(y)));g.stroke()}}
  g.font='600 12px system-ui';g.textAlign='center';g.textBaseline='middle';
- const by={};for(const[name,l]of list)(by[name]??=[]).push(...l.filter(([x,y])=>x>W+.03&&x<E-.03&&y>S+.03&&y<N-.03));
+ const by={};for(const[ref,l]of list)(by[ref.split('/')[0]]??=[]).push(...l.filter(([x,y])=>x>W+.03&&x<E-.03&&y>S+.03&&y<N-.03));
  const used=[];
  for(const[name,v]of Object.entries(by).sort((a,b)=>b[1].length-a[1].length)){if(!v.length)continue;
   const[x,y]=v[Math.floor(v.length/2)],X=px(x),Y=py(y),tw=g.measureText(name).width+8;if(used.some(([a,b])=>Math.abs(a-X)<50&&Math.abs(b-Y)<20))continue;used.push([X,Y]);
