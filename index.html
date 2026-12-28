@@ -32,7 +32,7 @@ const BOXES=[{name:'Canaan',b:[-79.70,-79.20,38.85,39.25],nx:11,ny:9},{name:'Sta
 const FINE=[],C0=D.keep.length;
 for(const B of BOXES){B.off=FINE.length;for(let j=0;j<B.ny;j++)for(let i=0;i<B.nx;i++)FINE.push([+(B.b[2]+j*.05).toFixed(2),+(B.b[0]+i*.05).toFixed(2)])}
 const P0=C0+FINE.length,inBox=(B,lo,la)=>lo>=B.b[0]&&lo<=B.b[1]&&la>=B.b[2]&&la<=B.b[3];
-const LAND=[['Timberline',39.045,-79.40],['Stafford',38.422,-77.408],['Davis',39.128,-79.465],['Thomas',39.149,-79.498],['Harman',38.922,-79.525]],MAIN=2;
+const LAND=[['Timberline',39.045,-79.40],['Stafford',38.422,-77.408],['Petersburg',38.993,-79.124],['Davis',39.128,-79.465],['Thomas',39.149,-79.498],['Harman',38.922,-79.525]],MAIN=3;
 const where=k=>k<C0?[D.lats[D.keep[k][1]],D.lons[D.keep[k][0]]]:FINE[k-C0];
 const STOPS=[[0.1,'#cfe8f7','0.1'],[1,'#9ecbee','1'],[2,'#6aa6e0','2'],[4,'#4a78d0','4'],[6,'#8a6ad8','6'],[8,'#b45fc4','8'],[12,'#dd5f8f','12'],[18,'#f08a5d','18']];
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
@@ -86,9 +86,9 @@ function draw(){
  g.lineWidth=1.5;g.strokeStyle=css('--fg');path(D.focus);g.stroke();
  g.setLineDash([4,3]);g.lineWidth=1;g.strokeStyle=css('--fg');BOXES.forEach(q=>g.strokeRect(px(q.b[0]),py(q.b[3]),px(q.b[1])-px(q.b[0]),py(q.b[2])-py(q.b[3])));g.setLineDash([]);
  g.font='600 13px system-ui';
- D.pins.forEach(([n,la,lo],i)=>{if(!close&&i>=MAIN&&i<LAND.length)return;const v=avg(P0+i),t=n+' '+(v==null?'?':v.toFixed(1)+'"'),x=px(lo),y=py(la);
+ D.pins.forEach(([n,la,lo],i)=>{if(!close&&i>=MAIN&&i<LAND.length||lo<W||lo>E||la<S||la>N)return;const v=avg(P0+i),t=n+' '+(v==null?'?':v.toFixed(1)+'"'),x=px(lo),y=py(la);
   g.lineWidth=3;g.strokeStyle=css('--card');g.fillStyle=css('--fg');g.beginPath();g.arc(x,y,4,0,7);g.stroke();g.fill();
-  const tx=Math.min(x+7,w-g.measureText(t).width-3);g.strokeText(t,tx,y-6);g.fillText(t,tx,y-6)});
+  const tx=Math.min(x+7,w-g.measureText(t).width-3);const ty=n==='Petersburg'?y+17:y-6;g.strokeText(t,tx,ty);g.fillText(t,tx,ty)});
  if(sel<P0){const[la,lo]=where(sel);g.lineWidth=2;g.strokeStyle=css('--fg');g.beginPath();g.arc(px(lo),py(la),7,0,7);g.stroke()}
 }
 function info(){
