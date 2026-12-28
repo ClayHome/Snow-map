@@ -17,6 +17,7 @@ table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px sol
 #err{border:2px solid #d9822b;background:var(--card);border-radius:12px;padding:14px;margin:10px 0}#err h2{font-size:18px;margin:0 0 6px}#err p{margin:4px 0}
 .nodata #view,.nodata #days,.nodata #mods,.nodata #c,.nodata #key,.nodata #info{display:none}
 #modline{display:flex;align-items:center;gap:10px}#modline #mods{flex:1}#left{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut);padding-right:6px}
+a{color:#2563a8}@media(prefers-color-scheme:dark){a{color:#8cc4ff}}
 </style></head><body><main>
 <h1>Snow: Virginia and West Virginia</h1><small id="up"></small>
 <div class="row"><button id="reload">Refresh</button><button id="pin">Pin selected spot</button><button id="unpin">Clear pins</button></div>
@@ -36,7 +37,8 @@ const STOPS=[[0.1,'#cfe8f7','0.1'],[1,'#9ecbee','1'],[2,'#6aa6e0','2'],[4,'#4a78
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 const has=(p,m)=>{const a=D.vals[p]?.[m];if(!a)return false;return day<0?a.slice(0,day===-2?2:7).every(v=>v!=null):a[day]!=null};
 const val=(p,m)=>has(p,m)?(day<0?D.vals[p][m].slice(0,day===-2?2:7).reduce((s,v)=>s+v,0):D.vals[p][m][day]):null;
-const avg=p=>{const v=[...on].map(m=>val(p,m)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};
+const avg=p=>{if(day<0){let t=0;for(let d=0;d<(day===-2?2:7);d++){const v=[...on].map(m=>D.vals[p]?.[m]?.[d]).filter(x=>x!=null);if(!v.length)return null;t+=v.reduce((a,b)=>a+b)/v.length}return t}
+ const v=[...on].map(m=>val(p,m)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};
 const grid={};D.keep.forEach(([i,j],k)=>grid[i+','+j]=k);
 const kx=Math.cos(38.6*Math.PI/180);let w,h,s;
 const px=lo=>(lo-W)*kx*s,py=la=>(N-la)*s;
@@ -69,7 +71,7 @@ function info(){
  if(sel>=P0)name=D.pins[sel-P0][0];else{const[la,lo]=where(sel);name=la.toFixed(2)+'°N, '+(-lo).toFixed(2)+'°W'}
  const v=[...on].map(m=>val(sel,m)).filter(x=>x!=null),a=avg(sel);
  $('info').innerHTML='<div class="card"><b>'+name+'</b>: average '+(a==null?'no data':a.toFixed(1)+'"')+(v.length>1?' <span class="m">(range '+Math.min(...v).toFixed(1)+' to '+Math.max(...v).toFixed(1)+'")</span>':'')+
- '<table>'+ids.map(m=>'<tr><td class="'+(on.has(m)?'':'m')+'">'+D.models[m]+(on.has(m)?'':' (off)')+'</td><td>'+(val(sel,m)==null?'no data':val(sel,m).toFixed(1)+'"')+'</td></tr>').join('')+'</table></div>';
+ (day<0&&v.length<on.size?'<div class="m">Models marked "no data" do not cover every day here. They still count toward the average on the days they do cover.</div>':'')+'<table>'+ids.map(m=>'<tr><td class="'+(on.has(m)?'':'m')+'">'+D.models[m]+(on.has(m)?'':' (off)')+'</td><td>'+(val(sel,m)==null?'no data':val(sel,m).toFixed(1)+'"')+'</td></tr>').join('')+'</table></div>';
 }
 function chips(){
  const mk=(el,label,pressed,fn)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',pressed);b.onclick=()=>{fn();render()};el.append(b)};
