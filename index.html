@@ -33,7 +33,14 @@ const FINE=[],C0=D.keep.length;
 for(const B of BOXES){B.off=FINE.length;for(let j=0;j<B.ny;j++)for(let i=0;i<B.nx;i++)FINE.push([+(B.b[2]+j*.05).toFixed(2),+(B.b[0]+i*.05).toFixed(2)])}
 const P0=C0+FINE.length,inBox=(B,lo,la)=>lo>=B.b[0]&&lo<=B.b[1]&&la>=B.b[2]&&la<=B.b[3];
 const LAND=[['Timberline',39.045,-79.40],['Stafford',38.422,-77.408],['Petersburg',38.993,-79.124],['Davis',39.128,-79.465],['Thomas',39.149,-79.498],['Harman',38.922,-79.525]],MAIN=2;
-const where=k=>k<C0?[D.lats[D.keep[k][1]],D.lons[D.keep[k][0]]]:FINE[k-C0];
+// sel -1 is a free tap in a close-up: its numbers are blended from the four points around it, like the colors
+let spot=null;
+function blend([la,lo]){const q=BOXES.find(b=>inBox(b,lo,la));if(!q)return{};
+ const gx=(lo-q.b[0])/.05,gy=(la-q.b[2])/.05,i=Math.floor(gx),j=Math.floor(gy),near=[];
+ for(const[di,dj]of[[0,0],[1,0],[0,1],[1,1]]){const I=i+di,J=j+dj;if(I>=0&&I<q.nx&&J>=0&&J<q.ny)near.push([D.vals[C0+q.off+J*q.nx+I],(di?gx-i:1-gx+i)*(dj?gy-j:1-gy+j)+1e-6])}
+ const out={};for(const m of ids)out[m]=Array.from({length:7},(_,d)=>{let t=0,n=0;for(const[v,w]of near){const x=v?.[m]?.[d];if(x!=null){t+=x*w;n+=w}}return n?t/n:null});
+ return out}
+const where=k=>k<0?spot:k<C0?[D.lats[D.keep[k][1]],D.lons[D.keep[k][0]]]:FINE[k-C0];
 const STOPS=[[0.1,'#cfe8f7','0.1'],[1,'#9ecbee','1'],[2,'#6aa6e0','2'],[4,'#4a78d0','4'],[6,'#8a6ad8','6'],[8,'#b45fc4','8'],[12,'#dd5f8f','12'],[18,'#f08a5d','18']];
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
 const has=(p,m)=>{const a=D.vals[p]?.[m];if(!a)return false;return day<0?a.slice(0,7).every(v=>v!=null):a[day]!=null};
@@ -106,7 +113,7 @@ function info(){
  let name;
  if(sel>=P0)name=D.pins[sel-P0][0];else{const[la,lo]=where(sel);name=la.toFixed(2)+'°N, '+(-lo).toFixed(2)+'°W'}
  const v=[...on].map(m=>val(sel,m)).filter(x=>x!=null),a=avg(sel);
- $('info').innerHTML='<div class="card"><b>'+name+'</b>: average '+(a==null?'no data':a.toFixed(1)+'"')+(v.length>1?' <span class="m">(range '+Math.min(...v).toFixed(1)+' to '+Math.max(...v).toFixed(1)+'")</span>':'')+
+ $('info').innerHTML='<div class="card"><b>'+name+'</b>'+(sel<0?' <span class="m">(estimated between forecast points)</span>':'')+': average '+(a==null?'no data':a.toFixed(1)+'"')+(v.length>1?' <span class="m">(range '+Math.min(...v).toFixed(1)+' to '+Math.max(...v).toFixed(1)+'")</span>':'')+
  (day<0&&v.length<on.size?'<div class="m">Models marked "no data" do not cover every day here. They still count toward the average on the days they do cover.</div>':'')+'<table>'+ids.map(m=>'<tr><td class="'+(on.has(m)?'':'m')+'">'+D.models[m]+(on.has(m)?'':' (off)')+'</td><td>'+(val(sel,m)==null?'no data':val(sel,m).toFixed(1)+'"')+'</td></tr>').join('')+'</table></div>';
 }
 function chips(){
@@ -132,7 +139,7 @@ async function pull(pts){
  return{dates:out[0].daily.time,vals:out.map(r=>Object.fromEntries(ids.map(m=>[m,r.daily['snowfall_sum_'+m]||Array(7).fill(null)])))};
 }
 function show(c,note){
- D.dates=c.dates;D.pins=c.pins;D.vals=c.vals;sel=Math.min(sel,D.vals.length-1);render();
+ D.dates=c.dates;D.pins=c.pins;D.vals=c.vals;sel=Math.min(sel,D.vals.length-1);if(sel<0)D.vals[-1]=blend(spot);render();
  $('up').textContent='Data pulled '+new Date(c.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+'. Average of the models switched on.'+(note||'');
 }
 function limit(e){
@@ -170,12 +177,13 @@ async function load(force){
 $('reload').onclick=()=>load(true);
 $('pin').onclick=()=>{const c=store.get('snow7');if(!c)return;if(sel>=P0)return alert(D.pins[sel-P0][0]+' is already marked on the map.');
  const name=prompt('Name this pin');if(!name)return;const pin=[name,...where(sel)],p=store.get('pins')||[];p.push(pin);store.set('pins',p);
- c.pins.push(pin);c.vals.push(c.vals[sel]);store.set('snow7',c);sel=P0+c.pins.length-1;show(c)};
+ c.pins.push(pin);c.vals.push(sel<0?D.vals[sel]:c.vals[sel]);store.set('snow7',c);sel=P0+c.pins.length-1;show(c)};
 $('unpin').onclick=()=>{const c=store.get('snow7');store.set('pins',[]);if(!c)return;c.pins=LAND.slice();c.vals=c.vals.slice(0,P0+LAND.length);store.set('snow7',c);sel=P0;show(c)};
 // tap inside a dashed box to zoom in; the corner X zooms out
 $('zoomout').onclick=()=>{close=false;[W,E,S,N]=FULL;render()};
 cv.onclick=e=>{if(!D.vals.length)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,lo=x/s/kx+W,la=N-y/s;
- let best=1e9;for(let k=0;k<P0;k++){const[a,o]=where(k),d=Math.hypot(px(o)-x,py(a)-y);if(d<best){best=d;sel=k}}
+ if(close){spot=[+la.toFixed(4),+lo.toFixed(4)];D.vals[-1]=blend(spot);sel=-1}
+ else{let best=1e9;for(let k=0;k<P0;k++){const[a,o]=where(k),d=Math.hypot(px(o)-x,py(a)-y);if(d<best){best=d;sel=k}}}
  D.pins.forEach(([,a,o],i)=>{if((close||i<MAIN||i>=LAND.length)&&Math.hypot(px(o)-x,py(a)-y)<22)sel=P0+i});
   if(!close){const q=BOXES.find(q=>inBox(q,lo,la));if(q){close=q.name;[W,E,S,N]=q.b;getRoads(q)}}
  render()};
