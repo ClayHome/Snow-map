@@ -90,7 +90,7 @@ function draw(){
  D.pins.forEach(([n,la,lo],i)=>{if(!close&&i>=MAIN&&i<LAND.length||lo<W||lo>E||la<S||la>N)return;const v=avg(P0+i),t=n+' '+(v==null?'?':v.toFixed(1)+'"'),x=px(lo),y=py(la);
   g.lineWidth=3;g.strokeStyle=css('--card');g.fillStyle=css('--fg');g.beginPath();g.arc(x,y,4,0,7);g.stroke();g.fill();
   const tx=Math.min(x+7,w-g.measureText(t).width-3);const ty=y-6;g.strokeText(t,tx,ty);g.fillText(t,tx,ty)});
- for(const[la,lo]of[[38.452,-77.494]])if(lo>=W&&lo<=E&&la>=S&&la<=N){g.lineWidth=3;g.strokeStyle=css('--card');g.fillStyle=css('--fg');g.beginPath();g.arc(px(lo),py(la),4,0,7);g.stroke();g.fill()}
+ for(const[la,lo]of[[38.452,-77.494]])if(close&&lo>=W&&lo<=E&&la>=S&&la<=N){g.lineWidth=3;g.strokeStyle=css('--card');g.fillStyle=css('--fg');g.beginPath();g.arc(px(lo),py(la),4,0,7);g.stroke();g.fill()}
  if(sel<P0){const[la,lo]=where(sel);g.lineWidth=2;g.strokeStyle=css('--fg');g.beginPath();g.arc(px(lo),py(la),7,0,7);g.stroke()}
 }
 function info(){
