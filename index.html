@@ -138,8 +138,9 @@ async function pull(pts){
   spend(c.length);const r=await fetch(u),j=await r.json();if(!r.ok)throw Object.assign(new Error(j.reason||'Error '+r.status),{status:r.status});out.push(...[].concat(j))}
  return{dates:out[0].daily.time,vals:out.map(r=>Object.fromEntries(ids.map(m=>[m,r.daily['snowfall_sum_'+m]||Array(7).fill(null)])))};
 }
+let opened=false; // open on today (7-day total if today isn't in the data); later picks stick
 function show(c,note){
- D.dates=c.dates;D.pins=c.pins;D.vals=c.vals;sel=Math.min(sel,D.vals.length-1);if(sel<0)D.vals[-1]=blend(spot);render();
+ D.dates=c.dates;D.pins=c.pins;D.vals=c.vals;if(!opened){opened=true;day=D.dates.indexOf(new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}))}sel=Math.min(sel,D.vals.length-1);if(sel<0)D.vals[-1]=blend(spot);render();
  $('up').textContent='Data pulled '+new Date(c.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+'. Average of the models switched on.'+(note||'');
 }
 function limit(e){
