@@ -137,7 +137,10 @@ async function pull(pts){
  const out=[];
  for(let k=0;k<pts.length;k+=100){const c=pts.slice(k,k+100);
   const u='https://api.open-meteo.com/v1/forecast?latitude='+c.map(p=>p[0].toFixed(3))+'&longitude='+c.map(p=>p[1].toFixed(3))+'&daily=snowfall_sum&forecast_days=7&timezone=America%2FNew_York&precipitation_unit=inch&models='+ids;
-  spend(c.length);const r=await fetch(u),j=await r.json();if(!r.ok)throw Object.assign(new Error(j.reason||'Error '+r.status),{status:r.status});out.push(...[].concat(j))}
+  spend(c.length);let r,j=null;
+   try{r=await fetch(u,{signal:AbortSignal.timeout?.(3e4)})}catch(e){throw new Error(e.name==='TimeoutError'?'no answer within 30 seconds':'could not reach it')}
+   try{j=await r.json()}catch{}
+   if(!r.ok||!j?.daily&&!Array.isArray(j))throw Object.assign(new Error(j?.reason||(r.ok?'unreadable reply':'error '+r.status)),{status:r.status});out.push(...[].concat(j))}
  return{dates:out[0].daily.time,vals:out.map(r=>Object.fromEntries(ids.map(m=>[m,r.daily['snowfall_sum_'+m]||Array(7).fill(null)])))};
 }
 let want=null; // null: follow today (7-day total if today isn't in the data); otherwise the date or total that was tapped
@@ -183,6 +186,12 @@ async function load(force){
  finally{busy(false)}
 }
 $('reload').onclick=()=>load(true);
+// a page left open catches up by itself, but only while it's on screen and only once the saved forecast is old (same 6-hour and new-day rules as opening the page)
+let tried=0; // at most one automatic try an hour, so a broken service doesn't eat requests
+function catchUp(){if(document.visibilityState!=='visible'||loading||Date.now()-tried<36e5)return;const c=store.get('snow7');
+ if(c&&c.dates[0]===new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'})&&Date.now()-c.at<216e5)return;
+ const b=store.get('blocked');if(b&&Date.now()<b.until)return;tried=Date.now();load()}
+document.addEventListener('visibilitychange',catchUp);setInterval(catchUp,6e5);
 $('pin').onclick=()=>{const c=store.get('snow7');if(!c)return;if(sel>=P0)return alert(D.pins[sel-P0][0]+' is already marked on the map.');
  if((store.get('pins')||[]).length>=MAXPINS)return alert('That is the limit of '+MAXPINS+' pins. Clear pins to start over.');
  const name=prompt('Name this pin');if(!name)return;const pin=[name,...where(sel)],p=store.get('pins')||[];p.push(pin);store.set('pins',p);
