@@ -101,8 +101,8 @@ function draw(){
  if(close)drawRoads(css);
  g.lineWidth=.5;g.strokeStyle='rgba(90,105,120,.45)';D.counties.forEach(c=>{path(c);g.stroke()});
  g.lineWidth=1.5;g.strokeStyle=css('--fg');path(D.focus);g.stroke();
- // black underneath, white dashes on top: visible on pale snow and on bare land
- BOXES.forEach(q=>{const r=[px(q.b[0]),py(q.b[3]),px(q.b[1])-px(q.b[0]),py(q.b[2])-py(q.b[3])];g.lineWidth=4;g.strokeStyle='#111';g.strokeRect(...r);g.setLineDash([5,4]);g.lineWidth=2;g.strokeStyle='#fff';g.strokeRect(...r);g.setLineDash([])});
+ // 1px, alternating black and white dashes: visible on pale snow and on bare land
+ BOXES.forEach(q=>{const r=[px(q.b[0]),py(q.b[3]),px(q.b[1])-px(q.b[0]),py(q.b[2])-py(q.b[3])];g.lineWidth=1;g.strokeStyle='#111';g.strokeRect(...r);g.setLineDash([5,4]);g.strokeStyle='#fff';g.strokeRect(...r);g.setLineDash([])});
  g.font='600 13px system-ui';
  D.pins.forEach(([n,la,lo],i)=>{if(!close&&i>=MAIN&&i<LAND.length||lo<W||lo>E||la<S||la>N)return;const v=avg(P0+i),t=n+' '+(v==null?'?':v.toFixed(1)+'"'),x=px(lo),y=py(la);
   dot(x,y);g.lineWidth=3;g.strokeStyle=css('--card');g.fillStyle=css('--fg');
