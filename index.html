@@ -197,5 +197,10 @@ cv.onclick=e=>{if(!D.vals.length)return;const b=cv.getBoundingClientRect(),x=e.c
   if(!close){const q=BOXES.find(q=>inBox(q,lo,la));if(q){close=q.name;[W,E,S,N]=q.b;getRoads(q)}}
  render()};
 $('key').innerHTML='<small style="margin-right:8px">inches \u2265</small>'+STOPS.map(z=>'<span style="background:'+z[1]+'">'+z[2]+'</span>').join('');
-addEventListener('resize',()=>D.vals.length&&draw());sel=P0;load();
+addEventListener('resize',()=>D.vals.length&&draw());
+// Home Screen copies hang on to an old page: on opening, ask the server whether there is a newer one and load it
+async function newer(){try{const r=await fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}),at=Date.parse(r.headers.get('last-modified'));
+ if(r.ok&&at>Date.parse(document.lastModified)+2000&&new URLSearchParams(location.search).get('v')!==String(at))location.replace(location.pathname+'?v='+at)}catch{}}
+document.addEventListener('visibilitychange',()=>document.hidden||newer());newer();
+sel=P0;load();
 </script></body></html>
